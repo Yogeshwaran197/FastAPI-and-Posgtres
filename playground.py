@@ -29,7 +29,7 @@ from sqlalchemy.orm import DeclarativeBase, sessionmaker
 class base(DeclarativeBase):
     pass
 
-class student(base):
+class StudentData(base):
     __tablename__ = "students_record"
     id = Column(String, primary_key= True)
     name = Column(String(50), nullable=False)
@@ -41,3 +41,22 @@ class student(base):
 
 base.metadata.create_all(bind=engine)
 print("table ready..")
+
+
+#Step 4: Session = One Visit, Open, do work, commit, close
+
+SessionLocal = sessionmaker(bind=engine)
+db = SessionLocal()
+
+if db.get(StudentData, "S001") is None:
+    db.add(
+        StudentData(
+            id = "S001",
+            name ="Yogesh",
+            age = 20,
+            course ="Artificial Intelligence",
+            marks = 99,
+            email = "yogesh03@gmail.com"
+        )
+    )
+    db.commit()
