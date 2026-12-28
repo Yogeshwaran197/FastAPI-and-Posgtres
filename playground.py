@@ -53,10 +53,22 @@ if db.get(StudentData, "S001") is None:
         StudentData(
             id = "S001",
             name ="Yogesh",
-            age = 20,
+            age = 21,
             course ="Artificial Intelligence",
             marks = 99,
             email = "yogesh03@gmail.com"
         )
     )
     db.commit()
+
+
+'''for i in db.query(StudentData).all():
+    print(i.id)
+    print(i.name)
+    print(i.age)
+    print(i.course)
+    print(i.marks)
+    print(i.email)
+   '''
+   
+    
