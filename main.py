@@ -2,7 +2,7 @@ import binascii
 from playground import DATABASE_URL, SessionLocal
 import os
 from dotenv import load_dotenv
-from sqlalchemy import create_engine, Text, String, Column , Integer
+from sqlalchemy import create_engine, text, String, Column , Integer
 from sqlalchemy.orm import DeclarativeBase, sessionmaker
 
 
@@ -17,7 +17,7 @@ print(DATABASE_URL)
 # Part 2: Create the engine (connection to PostgreSQL)
 engine =create_engine(DATABASE_URL)
 with engine.connect() as conn:
-    version = conn.execute(Text("SELECT version()")).scalar()
+    version = conn.execute(text("SELECT version()")).scalar()
     print(f"Connected to version {version}")
 
 # Part 3: Create SessionLocal and Base
@@ -29,7 +29,7 @@ class base(DeclarativeBase):
 
 # Part 4: Create the StudentDB table
 class StudentDB(base):
-    __tablename__ = "students_record"
+    __tablename__ = "student_records"
     id = Column(String, primary_key= True)
     name = Column(String(50), nullable=False)
     age = Column(Integer, nullable=False)
@@ -79,6 +79,28 @@ class StudentCreate(BaseModel):
         return value.title()
 
 
+# Part 6: Pydantic schemas for output (StudentResponse, StudentPage, Message)
+#from_attributes=True lets Pydantic read student.marks (an object), not only student["marks"]
+
+from pydantic import BaseModel, field_validator, ConfigDict
+
+class StudentResponse(StudentCreate):
+    model_config = ConfigDict(from_attributes=True)
+
+    @field_validator
+    @property
+    def grade(self) -> str:
+        if self.marks >= 90:
+            return "A+"
+        elif self.marks >= 80:
+            return "A"
+        elif self.marks >= 70:
+            return "B"
+        elif self.marks >= 60:
+            return "C"
+        else:
+            return "F"
+
 
 # Part 7: get_db() - one session per request
 #Opens a session, gives it to the endpoint, always closes it, replaces load_data/save_data
@@ -117,6 +139,17 @@ def get_student(
 
     student = db.get(StudentDB, student_id)#SELECT....WHERE id="S001"
     if student is None:
-        raise HTTPException("student id with {student_id} not exist")
+        raise HTTPException(
+            status_code=404,
+            detail = f"student id with '{student_id}' is not exist"
+        )
     
     return student
+
+@app.get("/students")
+def get_students(
+    db : Session = Depends(get_db)
+):
+
+    students = db.query(StudentDB).all()
+    return students
