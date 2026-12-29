@@ -182,3 +182,38 @@ def create_students(
     db.refresh(new_student)
     return new_student
 
+# Part 10: POST - create a student
+
+app.put("/update/{student_id}")
+def update_student(
+    student_update : StudentUpdate,
+    student_id : str = Path(
+        description="Id of the student  to update the details",
+        examples = ["SOO1"]
+    ),
+    db : Session = Depends(get_db)
+):
+
+    student = db.get(StudentDB, student_id)
+    if student is None:
+        raise HTTPException(
+            status_code = 404,
+            detail = f"The student id with {student_id} does found on database"  
+        )
+    
+    changes = student_update.model_dump(exclude_unset=True)
+
+    for key, value in changes.items():
+        setattr(student, key, value)
+    
+    try:
+        db.commit()
+    except IntegrityError:
+        db.rollback()
+        raise HTTPException(
+            status_code = 400,
+            detail = f"Email '{student.email}' is already used by another student"
+        )
+    
+    db.refresh(student)
+    return student
