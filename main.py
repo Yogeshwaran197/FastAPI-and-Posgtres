@@ -145,15 +145,6 @@ def get_student(
     
     return student
 
-@app.get("/students")
-def get_students(
-    db : Session = Depends(get_db)
-):
-
-    students = db.query(StudentDB).all()
-    return students
-
-
 # Part 10: POST - create a student
 
 from sqlalchemy.exc import IntegrityError
@@ -244,5 +235,64 @@ def delete_student(
 
     return {
         "messages" : "Deteled the student record of '{student_id}'",
+        "students" : students
+    }
+
+
+# Part 13: GET all students (filter + sort + paginate)
+from sqlalchemy import func
+
+SORT_FIELDS = ["marks", "age", "name"]
+SORT_ORDER = ["asc", "desc"]
+
+@app.get("/students")
+def get_all(
+    course: str | None = Query(None,  description = "Course of the student", examples=["Python"]),
+    sort_by : str |None = Query(None, description="Sort by marks, age or name"),
+    order : str = Query("asc", description="asc or desc", examples=['desc']),
+    page : int = Query(1, ge=1, description="which page you want to start from"),
+    limit : int = Query(2, ge=2, description="how many student details per page you wanted to see"),
+    db : Session = Depends(get_db)
+):
+
+    if sort_by is not None and sort_by not in SORT_FIELDS:
+        raise HTTPException(
+            status_code = 400,
+            detail = f"{sort_by} not available, choose one from {SORT_FIELDS}"
+        )
+
+    if order not in SORT_ORDER:
+        raise HTTPException(
+            status_code = 400,
+            detail = f"{order} not available, choose one from {SORT_ORDER}"
+        )
+
+    
+    query = db.query(StudentDB)
+
+    if course:
+         query = query.filter(func.lower(StudentDB.course) == course.lower())
+    
+    total_students = query.count()
+
+    if sort_by:
+        column = getattr(StudentDB, sort_by)
+
+        if order == "desc":
+            query = query.order_by(column.desc())
+        else:
+            query = query.order_by(column.asc())
+
+    else:
+        query = query.order_by(StudentDB.id)  
+
+
+    start = (page-1) * limit #page=2,limit=2 -> start = 2
+    students = query.offset(start).limit(limit).all()
+
+    return {
+        "page" : page,
+        "limit" : limit,
+        "total_students": total_students,
         "students" : students
     }
