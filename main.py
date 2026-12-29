@@ -66,8 +66,8 @@ class StudentUpdate(BaseModel):
     name : str | None = Field(None, min_length=2, max_length=50)
     age : int | None = Field(None, ge=0, le=100)
     course : str | None = Field(None, max_length=50)
-    marks : int | None = Field(None, ge=100,  le=100)
-    email : EmailStr | None
+    marks : int | None = Field(None, ge=0,  le=100)
+    email : EmailStr | None = None
 
     @field_validator("name")
     @classmethod
@@ -184,12 +184,12 @@ def create_students(
 
 # Part 10: POST - create a student
 
-app.put("/update/{student_id}")
+@app.put("/update/{student_id}")
 def update_student(
     student_update : StudentUpdate,
     student_id : str = Path(
         description="Id of the student  to update the details",
-        examples = ["SOO1"]
+        examples = ["S001"]
     ),
     db : Session = Depends(get_db)
 ):
@@ -217,3 +217,32 @@ def update_student(
     
     db.refresh(student)
     return student
+
+# Part 10: DELETE - Delete a student
+
+@app.delete("/delete_student/{student_id}")
+def delete_student(
+    student_id : str = Path(
+        description= "Id of the student  to update the details",
+        examples=["S101"]
+    ),
+    db : Session = Depends(get_db)
+):
+ 
+    
+    student = db.get(StudentDB, student_id)
+    if student is None:
+        raise HTTPException(
+            status_code = 404,
+            detail = f"The student id with {student_id} does found on database"  
+        )
+
+    students = db.query(StudentDB).all()
+    
+    db.delete(student)
+    db.commit()
+
+    return {
+        "messages" : "Deteled the student record of '{student_id}'",
+        "students" : students
+    }
