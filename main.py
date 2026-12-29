@@ -28,7 +28,7 @@ class base(DeclarativeBase):
     pass
 
 # Part 4: Create the StudentDB table
-class StudentData(base):
+class StudentDB(base):
     __tablename__ = "students_record"
     id = Column(String, primary_key= True)
     name = Column(String(50), nullable=False)
@@ -92,4 +92,11 @@ def get_db():
 
     finally:
         db.close()
+
+# Part 8: Create the FastAPI app
+
+from fastapi import FastAPI, Query, Path, Depends
+from sqlalchemy.orm import Session
+
+app = FastAPI()
 
