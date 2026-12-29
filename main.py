@@ -152,3 +152,33 @@ def get_students(
 
     students = db.query(StudentDB).all()
     return students
+
+
+# Part 10: POST - create a student
+
+from sqlalchemy.exc import IntegrityError
+
+@app.post("/create_students", response_model=StudentResponse)
+def create_students(
+    student : StudentCreate,
+    db :  Session = Depends(get_db)
+):
+
+    if db.get(StudentDB, student.id):
+        raise HTTPException(
+            status_code = 400,
+            detail = f"The student id that you entered '{student.id} already exist'"
+        )
+    
+    new_student = StudentDB(**student.model_dump())
+    db.add(new_student)
+
+    try:
+        db.commit()
+    except  IntegrityError:
+        db.rollback() #Cancels everything the session did since the last commit()
+        raise HTTPException(status_code=400, detail=f"Email '{student.email}' is already used by another student")
+
+    db.refresh(new_student)
+    return new_student
+
