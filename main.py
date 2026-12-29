@@ -6,6 +6,7 @@ from sqlalchemy import create_engine, Text, String, Column , Integer
 from sqlalchemy.orm import DeclarativeBase, sessionmaker
 
 
+# Part 1: Load DATABASE_URL from the .env file
 load_dotenv()
 DATABASE_URL = os.getenv("DATABASE_URL")
 if not DATABASE_URL:
@@ -13,19 +14,20 @@ if not DATABASE_URL:
 
 print(DATABASE_URL)
 
-
+# Part 2: Create the engine (connection to PostgreSQL)
 engine =create_engine(DATABASE_URL)
 with engine.connect() as conn:
     version = conn.execute(Text("SELECT version()")).scalar()
     print(f"Connected to version {version}")
 
-
+# Part 3: Create SessionLocal and Base
 SessionLocal = sessionmaker(bind=engine)
 db = SessionLocal()
 
 class base(DeclarativeBase):
     pass
 
+# Part 4: Create the StudentDB table
 class StudentData(base):
     __tablename__ = "students_record"
     id = Column(String, primary_key= True)
@@ -39,6 +41,8 @@ class StudentData(base):
 base.metadata.create_all(bind=engine)
 print("table is ready")
 
+
+# Part 5: Pydantic schemas for input (StudentCreate, StudentUpdate)
 
 from pydantic import BaseModel, Field, EmailStr, field_validator
 
@@ -73,4 +77,19 @@ class StudentCreate(BaseModel):
             raise ValueError("Name must contain only letters and spaces")
         
         return value.title()
+
+
+
+# Part 7: get_db() - one session per request
+#Opens a session, gives it to the endpoint, always closes it, replaces load_data/save_data
+
+# Opens a session, pauses at yield while the endpoint doest its work and once the endpoint completed it's work the session will be closed.
+def get_db():
+    db = SessionLocal()
+
+    try:
+        yield db
+
+    finally:
+        db.close()
 
