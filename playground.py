@@ -70,5 +70,10 @@ if db.get(StudentData, "S001") is None:
     print(i.marks)
     print(i.email)
    '''
-   
-    
+
+
+#update
+
+yogesh = db.get(StudentData, "S001")
+yogesh.marks = 50
+db.commit() 
