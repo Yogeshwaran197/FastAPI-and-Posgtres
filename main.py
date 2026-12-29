@@ -100,3 +100,23 @@ from sqlalchemy.orm import Session
 
 app = FastAPI()
 
+
+# Part 9: GET one student
+#Depends(get_db) means: "Before running this endpoint, run the get_db() function and give me what it returns."
+
+from fastapi import HTTPException
+
+@app.get("/student/{student_id}")
+def get_student(
+    student_id : str = Path(
+        ...,
+       description = "The Id of the student"
+    ),
+    db : Session = Depends(get_db)
+):
+
+    student = db.get(StudentDB, student_id)#SELECT....WHERE id="S001"
+    if student is None:
+        raise HTTPException("student id with {student_id} not exist")
+    
+    return student
