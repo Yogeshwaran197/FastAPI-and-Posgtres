@@ -1,3 +1,4 @@
+import binascii
 from playground import DATABASE_URL, SessionLocal
 import os
 from dotenv import load_dotenv
@@ -33,3 +34,43 @@ class StudentData(base):
     course = Column(String, nullable=False)
     marks   = Column(Integer, nullable=False)
     email = Column(String, unique=True, nullable=False)
+
+
+base.metadata.create_all(bind=engine)
+print("table is ready")
+
+
+from pydantic import BaseModel, Field, EmailStr, field_validator
+
+class StudentCreate(BaseModel):
+    id : str = Field(..., examples=["S001"])
+    name : str = Field(..., min_length=2, max_length=50)
+    age : int = Field(..., ge=0, le=100)
+    course : str = Field(..., max_length=50)
+    marks : int = Field(..., ge=100,  le=100)
+    email : EmailStr
+
+    @field_validator("name")
+    @classmethod
+    def check_name(cls, value):
+        if not value.replace(" ", "").isalpha():
+            raise ValueError("Name must contain only letters and spaces")
+        
+        return value.title()
+
+class StudentCreate(BaseModel):
+    id : str | None = Field(None, examples=["S001"])
+    name : str | None = Field(None, min_length=2, max_length=50)
+    age : int | None = Field(None, ge=0, le=100)
+    course : str | None = Field(None, max_length=50)
+    marks : int | None = Field(None, ge=100,  le=100)
+    email : EmailStr | None
+
+    @field_validator("name")
+    @classmethod
+    def check_name(cls, value):
+        if not value.replace(" ", "").isalpha():
+            raise ValueError("Name must contain only letters and spaces")
+        
+        return value.title()
+
