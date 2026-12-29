@@ -1,5 +1,4 @@
-import binascii
-from playground import DATABASE_URL, SessionLocal
+
 import os
 from dotenv import load_dotenv
 from sqlalchemy import create_engine, text, String, Column , Integer
@@ -51,7 +50,7 @@ class StudentCreate(BaseModel):
     name : str = Field(..., min_length=2, max_length=50)
     age : int = Field(..., ge=0, le=100)
     course : str = Field(..., max_length=50)
-    marks : int = Field(..., ge=100,  le=100)
+    marks : int = Field(..., ge=0,  le=100)
     email : EmailStr
 
     @field_validator("name")
@@ -62,7 +61,7 @@ class StudentCreate(BaseModel):
         
         return value.title()
 
-class StudentCreate(BaseModel):
+class StudentUpdate(BaseModel):
     id : str | None = Field(None, examples=["S001"])
     name : str | None = Field(None, min_length=2, max_length=50)
     age : int | None = Field(None, ge=0, le=100)
@@ -82,12 +81,12 @@ class StudentCreate(BaseModel):
 # Part 6: Pydantic schemas for output (StudentResponse, StudentPage, Message)
 #from_attributes=True lets Pydantic read student.marks (an object), not only student["marks"]
 
-from pydantic import BaseModel, field_validator, ConfigDict
+from pydantic import BaseModel, computed_field, ConfigDict
 
 class StudentResponse(StudentCreate):
     model_config = ConfigDict(from_attributes=True)
 
-    @field_validator
+    @computed_field
     @property
     def grade(self) -> str:
         if self.marks >= 90:
@@ -117,7 +116,7 @@ def get_db():
 
 # Part 8: Create the FastAPI app
 
-from fastapi import FastAPI, Query, Path, Depends
+from fastapi import FastAPI, Query, Path, Depends 
 from sqlalchemy.orm import Session
 
 app = FastAPI()
@@ -128,7 +127,7 @@ app = FastAPI()
 
 from fastapi import HTTPException
 
-@app.get("/student/{student_id}")
+@app.get("/students/{student_id}" , response_model=StudentResponse)
 def get_student(
     student_id : str = Path(
         ...,
