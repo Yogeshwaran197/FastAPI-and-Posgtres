@@ -62,7 +62,6 @@ class StudentCreate(BaseModel):
         return value.title()
 
 class StudentUpdate(BaseModel):
-    id : str | None = Field(None, examples=["S001"])
     name : str | None = Field(None, min_length=2, max_length=50)
     age : int | None = Field(None, ge=0, le=100)
     course : str | None = Field(None, max_length=50)
@@ -127,7 +126,7 @@ app = FastAPI()
 
 from fastapi import HTTPException
 
-@app.get("/students/{student_id}" , response_model=StudentResponse)
+@app.get("/students/{student_id}" , response_model=StudentResponse, tags=["GET ROUTE"])
 def get_student(
     student_id : str = Path(
         ...,
@@ -245,7 +244,7 @@ from sqlalchemy import func
 SORT_FIELDS = ["marks", "age", "name"]
 SORT_ORDER = ["asc", "desc"]
 
-@app.get("/students")
+@app.get("/students" , tags=["GET ROUTE"])
 def get_all(
     course: str | None = Query(None,  description = "Course of the student", examples=["Python"]),
     sort_by : str |None = Query(None, description="Sort by marks, age or name"),
